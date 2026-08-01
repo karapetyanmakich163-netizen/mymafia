@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ՄԱՖԻԱ | Ադմին վահանակ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<style>
+:root{
+  --black:#0a0908;
+  --black-2:#141210;
+  --black-3:#1c1917;
+  --red:#a1121f;
+  --red-2:#c41e2e;
+  --red-glow:#ff2b3d;
+  --gold:#d4af37;
+  --gold-2:#f0d377;
+  --cream:#ece6da;
+  --grey:#8a8380;
+  --shadow-deep: 0 20px 60px rgba(0,0,0,.55);
+  --radius: 14px;
+  --ff-title:'Cinzel',serif;
+  --ff-body:'Rubik',sans-serif;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;}
+body{
+  font-family:var(--ff-body);
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(196,30,46,.18), transparent 45%),
+    radial-gradient(ellipse at 100% 110%, rgba(212,175,55,.10), transparent 45%),
+    var(--black);
+  color:var(--cream); min-height:100vh;
+}
+h1,h2,h3,.title-font{font-family:var(--ff-title); letter-spacing:.03em;}
+button{font-family:var(--ff-body); cursor:pointer;}
+::-webkit-scrollbar{width:8px; height:8px;}
+::-webkit-scrollbar-thumb{background:var(--gold); border-radius:8px; opacity:.5;}
+::-webkit-scrollbar-track{background:transparent;}
+
+.card{
+  background:linear-gradient(180deg, var(--black-3), var(--black-2));
+  border:1px solid rgba(212,175,55,.18); border-radius:var(--radius);
+  padding:22px; box-shadow:var(--shadow-deep); position:relative; overflow:hidden;
+}
+
+.btn{border:none; border-radius:10px; padding:12px 18px; font-weight:600; font-size:14px;
+  transition:transform .15s ease, filter .2s ease; letter-spacing:.01em;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:linear-gradient(135deg, var(--red-2), var(--red) 70%); color:#fff9f0;
+  box-shadow:0 8px 24px rgba(164,20,30,.45), inset 0 1px 0 rgba(255,255,255,.15);}
+.btn-primary:hover{filter:brightness(1.08);}
+.btn-primary:disabled{filter:grayscale(.6) brightness(.6); cursor:not-allowed;}
+.btn-gold{background:linear-gradient(135deg, var(--gold-2), var(--gold) 70%); color:#241a03;
+  box-shadow:0 8px 22px rgba(212,175,55,.32), inset 0 1px 0 rgba(255,255,255,.35);}
+.btn-gold:hover{filter:brightness(1.06);}
+.btn-ghost{background:transparent; color:var(--cream); border:1px solid rgba(236,230,218,.3);}
+.btn-ghost:hover{background:rgba(236,230,218,.08);}
+.btn-danger{background:linear-gradient(135deg,#5a5a5a,#2b2b2b); color:#eee; border:1px solid rgba(255,255,255,.15);}
+.btn-danger:hover{filter:brightness(1.15);}
+.btn-block{width:100%;}
+.btn-sm{padding:8px 12px; font-size:12px; border-radius:8px;}
+
+.input{width:100%; padding:14px 16px; border-radius:10px; border:1px solid rgba(212,175,55,.25);
+  background:rgba(0,0,0,.35); color:var(--cream); font-size:16px; outline:none;}
+.input:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(212,175,55,.15);}
+
+.muted{color:var(--grey); font-size:13px;}
+.center-text{text-align:center;}
+
+/* ============ GATE ============ */
+#gateScreen{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;}
+#gateScreen .card{max-width:380px; width:100%;}
+
+/* ============ LAYOUT ============ */
+#appScreen{display:none; min-height:100vh; flex-direction:column;}
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:16px 20px; border-bottom:1px solid rgba(212,175,55,.18);
+  background:rgba(0,0,0,.25); position:sticky; top:0; z-index:20;
+}
+.topbar h1{font-size:20px; margin:0; background:linear-gradient(180deg, var(--gold-2), var(--gold) 55%, #9a7a1e);
+  -webkit-background-clip:text; background-clip:text; color:transparent;}
+.topbar .sub{font-size:11px; color:var(--grey); text-transform:uppercase; letter-spacing:.14em;}
+
+.main-layout{display:flex; flex:1; min-height:0; gap:0;}
+.list-col{width:360px; flex-shrink:0; border-right:1px solid rgba(212,175,55,.14); display:flex; flex-direction:column; min-height:0;}
+.detail-col{flex:1; display:flex; flex-direction:column; min-height:0; padding:20px; overflow-y:auto;}
+
+.tabs{display:flex; gap:6px; padding:14px 14px 0;}
+.tab{flex:1; text-align:center; padding:9px 6px; border-radius:8px; font-size:12px; font-weight:600; cursor:pointer;
+  background:rgba(212,175,55,.06); border:1px solid rgba(212,175,55,.15); color:var(--grey); transition:all .15s ease;}
+.tab.active{background:rgba(212,175,55,.18); border-color:var(--gold); color:var(--gold-2);}
+
+.req-list{flex:1; overflow-y:auto; padding:12px;}
+.req-item{
+  padding:13px 14px; border-radius:10px; background:rgba(212,175,55,.05); border:1px solid rgba(212,175,55,.15);
+  margin-bottom:8px; cursor:pointer; transition:all .15s ease;
+}
+.req-item:hover{border-color:var(--gold); background:rgba(212,175,55,.1);}
+.req-item.active{border-color:var(--gold); background:rgba(212,175,55,.16); box-shadow:0 0 0 1px var(--gold);}
+.req-item .rname{font-weight:700; font-size:14px;}
+.req-item .rmeta{font-size:11px; color:var(--grey); margin-top:3px;}
+.req-item .rrow{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px;}
+
+.status-badge{font-size:10px; padding:3px 9px; border-radius:20px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;}
+.status-badge.pending{background:rgba(212,175,55,.18); color:var(--gold-2); border:1px solid rgba(212,175,55,.4);}
+.status-badge.approved{background:rgba(70,170,90,.18); color:#7ee0a0; border:1px solid rgba(70,170,90,.4);}
+.status-badge.rejected{background:rgba(196,30,46,.18); color:#ff8a95; border:1px solid rgba(196,30,46,.4);}
+
+.plan-pill{font-size:10px; padding:3px 9px; border-radius:20px; background:rgba(255,255,255,.06); color:var(--cream); border:1px solid rgba(255,255,255,.12);}
+
+.empty-state{display:flex; flex-direction:column; align-items:center; justify-content:center; flex:1; gap:10px; color:var(--grey); text-align:center; padding:40px 20px;}
+.empty-state .icon{font-size:44px; opacity:.6;}
+
+.detail-header{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:6px;}
+.detail-header h2{margin:0; font-size:22px;}
+.detail-meta{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 18px;}
+.detail-meta span{font-size:11px; color:var(--grey); background:rgba(0,0,0,.3); padding:4px 10px; border-radius:20px; border:1px solid rgba(212,175,55,.15);}
+
+.action-row{display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;}
+
+.chat-box{flex:1; display:flex; flex-direction:column; min-height:300px; background:rgba(0,0,0,.2); border:1px solid rgba(212,175,55,.15); border-radius:12px; padding:16px;}
+.chat-msgs{flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:12px; max-height:46vh;}
+.pay-msg{font-size:13px; line-height:1.4; padding:9px 12px; border-radius:10px; max-width:78%; word-break:break-word;}
+.pay-msg.admin{background:rgba(212,175,55,.14); border:1px solid rgba(212,175,55,.3); align-self:flex-end;}
+.pay-msg.user{background:rgba(196,30,46,.16); border:1px solid rgba(196,30,46,.32); align-self:flex-start;}
+.pay-msg .ptime{display:block; font-size:10px; color:var(--grey); margin-top:4px;}
+.chat-input-row{display:flex; gap:8px;}
+.chat-input-row input{flex:1; padding:11px 13px; border-radius:8px; border:1px solid rgba(212,175,55,.25); background:rgba(0,0,0,.3); color:inherit; font-size:14px; outline:none;}
+.chat-input-row button{border:none; border-radius:8px; padding:0 16px; background:var(--gold); color:#241a03; font-weight:700; cursor:pointer;}
+
+.toast{
+  position:fixed; top:18px; left:50%; transform:translateX(-50%) translateY(-140%); z-index:200;
+  background:var(--black-2); border:1px solid var(--gold); color:var(--cream); padding:12px 20px; border-radius:10px;
+  font-size:14px; box-shadow:var(--shadow-deep); transition:transform .35s cubic-bezier(.3,1,.4,1); max-width:90vw; text-align:center;
+}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+.new-ping{position:relative;}
+.new-ping::after{content:""; position:absolute; top:-3px; right:-3px; width:9px; height:9px; border-radius:50%; background:var(--red-glow); box-shadow:0 0 0 3px rgba(255,43,61,.25);}
+
+@media (max-width:820px){
+  .main-layout{flex-direction:column;}
+  .list-col{width:100%; border-right:none; border-bottom:1px solid rgba(212,175,55,.14); max-height:44vh;}
+  .detail-col{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ PIN GATE ============ -->
+<div id="gateScreen">
+  <div class="card">
+    <h2 class="center-text" style="margin-top:0;">🎭 Ադմին մուտք</h2>
+    <p class="muted center-text">Մուտքագրեք ադմինիստրատորի կոդը</p>
+    <div style="margin:18px 0;">
+      <input class="input" id="pinInput" type="password" placeholder="Կոդ" inputmode="numeric">
+    </div>
+    <button class="btn btn-primary btn-block" id="btnGateEnter">Մուտք</button>
+    <p class="muted" style="margin-top:14px; font-size:11px; line-height:1.6;">
+      ⚠ Սա պաշտպանում է միայն այս էջի տեսքը, ոչ թե տվյալների բազան (Supabase anon key-ը հանրային է)։ Մի կիսվեք այս էջի հասցեով անծանոթների հետ։
+    </p>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="appScreen">
+  <div class="topbar">
+    <div>
+      <h1>🎭 ՄԱՖԻԱ · Ադմին</h1>
+      <div class="sub">Բաժանորդագրության հայտեր</div>
+    </div>
+    <button class="btn btn-ghost" id="soundToggle" title="Ձայն">🔊</button>
+  </div>
+
+  <div class="main-layout">
+    <div class="list-col">
+      <div class="tabs">
+        <div class="tab active" data-filter="pending">Սպասող</div>
+        <div class="tab" data-filter="approved">Հաստատված</div>
+        <div class="tab" data-filter="rejected">Մերժված</div>
+        <div class="tab" data-filter="all">Բոլորը</div>
+      </div>
+      <div class="req-list" id="reqList">
+        <div class="empty-state"><div class="icon">⏳</div><div>Հայտեր դեռ չկան</div></div>
+      </div>
+    </div>
+
+    <div class="detail-col" id="detailCol">
+      <div class="empty-state">
+        <div class="icon">👈</div>
+        <div>Ընտրեք հայտ ցանկից՝ մանրամասները և չաթը տեսնելու համար</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== CONFIG (same Supabase project as index.html) ===================== */
+const SUPABASE_URL = "https://rbdifnhcqytbduzgekbh.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Sjgo0uZgfTtaB1ljkh9bdw_DA77GzHz";
+
+/* Simple client-side PIN just to keep casual visitors out of the admin UI.
+   This is NOT real security — anyone with the Supabase anon key can call the
+   API directly. Change this value to whatever you like. */
+const ADMIN_PIN = "1988";
+
+function $(id){ return document.getElementById(id); }
+
+let sb = null;
+let requests = [];      // all payment_requests, newest first
+let messagesByReq = {}; // requestId -> [messages]
+let activeReqId = null;
+let currentFilter = 'pending';
+let soundOn = localStorage.getItem('mafia_admin_sound') !== 'off';
+let detailChannel = null;
+
+/* ---------- tiny sound engine ---------- */
+let audioCtx=null;
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+function beep(freq=440, dur=0.18, type='sine', vol=0.09){
+  if(!soundOn) return;
+  ensureAudio(); if(!audioCtx) return;
+  const o=audioCtx.createOscillator(); const g=audioCtx.createGain();
+  o.type=type; o.frequency.value=freq; g.gain.value=vol;
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+dur);
+  o.stop(audioCtx.currentTime+dur);
+}
+function pingSound(){ beep(700,.12,'triangle',.09); setTimeout(()=>beep(920,.16,'triangle',.09),120); }
+function msgSound(){ beep(600,.09,'square',.06); }
+$("soundToggle").addEventListener('click', ()=>{
+  soundOn = !soundOn; localStorage.setItem('mafia_admin_sound', soundOn?'on':'off');
+  $("soundToggle").textContent = soundOn ? "🔊" : "🔇";
+});
+$("soundToggle").textContent = soundOn ? "🔊" : "🔇";
+
+function toast(msg, ms=3000){
+  const t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"), ms);
+}
+function escapeHtml(str){
+  return String(str==null?'':str).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function fmtDate(d){
+  try{ return new Date(d).toLocaleString('hy-AM', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; }
+}
+function planLabel(plan){ return plan==='yearly' ? 'Տարեկան' : 'Ամսական'; }
+function statusLabel(s){ return s==='approved' ? '✅ Հաստատված' : s==='rejected' ? '❌ Մերժված' : '⏳ Սպասում է'; }
+
+/* ===================== GATE ===================== */
+function tryGateEnter(){
+  const val = $("pinInput").value.trim();
+  if(val === ADMIN_PIN){
+    sessionStorage.setItem('mafia_admin_ok','1');
+    $("gateScreen").style.display='none';
+    $("appScreen").style.display='flex';
+    boot();
+  } else {
+    toast("Սխալ կոդ");
+  }
+}
+$("btnGateEnter").addEventListener('click', tryGateEnter);
+$("pinInput").addEventListener('keydown', e=>{ if(e.key==='Enter') tryGateEnter(); });
+
+if(sessionStorage.getItem('mafia_admin_ok')==='1'){
+  $("gateScreen").style.display='none';
+  $("appScreen").style.display='flex';
+  boot();
+}
+
+/* ===================== DATA ===================== */
+async function boot(){
+  sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  await loadRequests();
+  subscribeToNewRequests();
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      currentFilter = t.dataset.filter;
+      renderList();
+    });
+  });
+}
+
+async function loadRequests(){
+  const { data, error } = await sb.from('payment_requests').select('*').order('created_at', {ascending:false});
+  if(error){ console.error(error); toast("Չհաջողվեց բեռնել հայտերը"); return; }
+  requests = data || [];
+  renderList();
+}
+
+function subscribeToNewRequests(){
+  sb.channel('admin-payment-requests')
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'payment_requests' }, (payload)=>{
+      requests.unshift(payload.new);
+      renderList();
+      pingSound();
+      toast("🔔 Նոր հայտ՝ " + (payload.new.name||'—'));
+    })
+    .on('postgres_changes', { event:'UPDATE', schema:'public', table:'payment_requests' }, (payload)=>{
+      const idx = requests.findIndex(r=>r.id===payload.new.id);
+      if(idx>-1) requests[idx] = payload.new;
+      renderList();
+      if(activeReqId===payload.new.id) renderDetail(payload.new.id);
+    })
+    .subscribe();
+}
+
+function filteredRequests(){
+  if(currentFilter==='all') return requests;
+  return requests.filter(r=>r.status===currentFilter);
+}
+
+function renderList(){
+  const wrap = $("reqList");
+  const list = filteredRequests();
+  if(!list.length){
+    wrap.innerHTML = '<div class="empty-state"><div class="icon">📭</div><div>Այս ցանկում հայտեր չկան</div></div>';
+    return;
+  }
+  wrap.innerHTML = list.map(r=>`
+    <div class="req-item ${r.id===activeReqId?'active':''}" data-id="${r.id}">
+      <div class="rrow">
+        <span class="rname">${escapeHtml(r.name)}</span>
+        <span class="status-badge ${r.status}">${statusLabel(r.status)}</span>
+      </div>
+      <div class="rmeta">${fmtDate(r.created_at)} · ${r.amount} ֏</div>
+      <div class="rrow" style="margin-top:6px;">
+        <span class="plan-pill">${planLabel(r.plan)}</span>
+        ${r.status==='approved' && r.expires_at ? `<span class="muted" style="font-size:10px;">մինչև ${fmtDate(r.expires_at)}</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.req-item').forEach(el=>{
+    el.addEventListener('click', ()=> openDetail(el.dataset.id));
+  });
+}
+
+async function openDetail(id){
+  activeReqId = id;
+  renderList();
+  await renderDetail(id);
+  subscribeToDetailMessages(id);
+}
+
+async function renderDetail(id){
+  const r = requests.find(x=>x.id===id);
+  if(!r) return;
+  const col = $("detailCol");
+  col.innerHTML = `
+    <div class="detail-header">
+      <div>
+        <h2>${escapeHtml(r.name)}</h2>
+        <span class="status-badge ${r.status}" style="margin-top:8px; display:inline-block;">${statusLabel(r.status)}</span>
+      </div>
+    </div>
+    <div class="detail-meta">
+      <span>📦 ${planLabel(r.plan)} · ${r.amount} ֏</span>
+      <span>🕒 ${fmtDate(r.created_at)}</span>
+      ${r.expires_at ? `<span>📅 Ավարտ՝ ${fmtDate(r.expires_at)}</span>` : ''}
+      <span>📱 ${escapeHtml((r.device_id||'').slice(0,8))}…</span>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-primary" id="btnApprove" ${r.status==='approved'?'disabled':''}>✅ Հաստատել</button>
+      <button class="btn btn-danger" id="btnReject" ${r.status==='rejected'?'disabled':''}>⛔ Մերժել</button>
+    </div>
+    <div class="chat-box">
+      <div class="chat-msgs" id="detailChatMsgs"></div>
+      <div class="chat-input-row">
+        <input type="text" id="detailChatInput" maxlength="500" placeholder="Գրեք պատասխան...">
+        <button id="detailChatSend">➤</button>
+      </div>
+    </div>
+  `;
+  $("btnApprove").addEventListener('click', ()=> decideRequest(r.id, 'approved'));
+  $("btnReject").addEventListener('click', ()=> decideRequest(r.id, 'rejected'));
+  $("detailChatSend").addEventListener('click', sendAdminMessage);
+  $("detailChatInput").addEventListener('keydown', e=>{ if(e.key==='Enter') sendAdminMessage(); });
+
+  const { data, error } = await sb.from('payment_messages').select('*').eq('request_id', id).order('created_at', {ascending:true});
+  if(!error){ messagesByReq[id] = data || []; renderChatMsgs(id); }
+}
+
+function renderChatMsgs(id){
+  const wrap = $("detailChatMsgs");
+  if(!wrap) return;
+  const msgs = messagesByReq[id] || [];
+  wrap.innerHTML = msgs.map(m=>`
+    <div class="pay-msg ${m.sender==='admin'?'admin':'user'}">
+      ${escapeHtml(m.message)}
+      <span class="ptime">${m.sender==='admin'?'Ադմին':'Օգտատեր'} · ${fmtDate(m.created_at)}</span>
+    </div>
+  `).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function subscribeToDetailMessages(id){
+  if(detailChannel){ try{ sb.removeChannel(detailChannel); }catch(e){} detailChannel=null; }
+  detailChannel = sb.channel('admin-detail-'+id)
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'payment_messages', filter:`request_id=eq.${id}` }, (payload)=>{
+      if(!messagesByReq[id]) messagesByReq[id] = [];
+      messagesByReq[id].push(payload.new);
+      if(activeReqId===id) renderChatMsgs(id);
+      if(payload.new.sender==='user') msgSound();
+    })
+    .subscribe();
+}
+
+async function sendAdminMessage(){
+  const input = $("detailChatInput");
+  const text = input.value.trim();
+  if(!text || !activeReqId) return;
+  input.value = '';
+  const { error } = await sb.from('payment_messages').insert({ request_id: activeReqId, sender:'admin', message:text });
+  if(error){ console.error(error); toast("Հաղորդագրությունը չուղարկվեց"); }
+}
+
+async function decideRequest(id, status){
+  const r = requests.find(x=>x.id===id);
+  if(!r) return;
+  let expires_at = null;
+  if(status==='approved'){
+    const days = r.plan==='yearly' ? 365 : 30;
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    expires_at = d.toISOString();
+  }
+  const { error } = await sb.from('payment_requests').update({ status, expires_at }).eq('id', id);
+  if(error){ console.error(error); toast("Չհաջողվեց թարմացնել հայտը"); return; }
+  const autoMsg = status==='approved'
+    ? 'Ձեր բաժանորդագրությունը հաստատվեց ✅ Խաղը հասանելի է։'
+    : 'Ձեր հայտը մերժվել է ադմինիստրատորի կողմից։';
+  await sb.from('payment_messages').insert({ request_id:id, sender:'admin', message:autoMsg });
+  toast(status==='approved' ? "Հայտը հաստատվեց" : "Հայտը մերժվեց");
+}
+</script>
+</body>
+</html>
